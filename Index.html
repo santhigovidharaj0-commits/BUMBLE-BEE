@@ -1,0 +1,868 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>🐝 BUMBLE BEE AI</title>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;600;700&family=Dancing+Script:wght@600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Caveat',cursive;background:#0a0f1e;color:#e8f4ff;min-height:100vh;overflow-x:hidden}
+#app{max-width:430px;margin:0 auto;padding:10px 10px 24px}
+
+/* HEADER */
+.app-header{text-align:center;margin-bottom:12px;padding:10px 0 8px;border-bottom:1px solid rgba(255,215,0,0.12)}
+.app-title{font-family:'Dancing Script',cursive;font-size:30px;color:#ffd700;letter-spacing:2px;line-height:1.1}
+.app-title span{color:#ff6b9d}
+.live-row{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:5px}
+.live-dot{width:8px;height:8px;border-radius:50%;background:#333;transition:background .3s}
+.live-dot.on{background:#00ff88;animation:pulse 1.2s infinite}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.5;transform:scale(.85)}}
+.live-txt{font-size:12px;color:#5577aa;font-family:'Caveat',cursive}
+
+/* BANNER */
+.banner{border-radius:12px;padding:9px 14px;margin-bottom:10px;font-weight:600;text-align:center;display:none;border:1px solid;font-family:'Dancing Script',cursive;font-size:15px}
+.bn-win{background:rgba(0,220,130,0.1);border-color:rgba(0,220,130,0.4);color:#00ff88}
+.bn-skip{background:rgba(255,150,0,0.08);border-color:rgba(255,150,0,0.3);color:#ff9900}
+.bn-high{background:rgba(0,220,130,0.08);border-color:rgba(0,220,130,0.3);color:#00dd88}
+
+/* ══ UNIFIED PREDICTION CARD ══ */
+.pred-card{border-radius:22px;padding:18px 16px;margin-bottom:12px;border:2px solid;position:relative;overflow:hidden;transition:all .3s}
+.pred-card.state-big{background:linear-gradient(135deg,rgba(0,220,130,0.14),rgba(0,180,100,0.06));border-color:rgba(0,220,130,0.5)}
+.pred-card.state-small{background:linear-gradient(135deg,rgba(255,80,80,0.14),rgba(200,50,50,0.06));border-color:rgba(255,100,100,0.5)}
+.pred-card.state-skip{background:rgba(255,180,0,0.06);border-color:rgba(255,180,0,0.3)}
+.pred-card.state-wait{background:rgba(255,255,255,0.03);border-color:rgba(255,255,255,0.1)}
+.pred-top-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.pred-period{font-size:12px;color:#5577aa;font-family:monospace}
+.conf-badge{font-size:11px;padding:3px 11px;border-radius:10px;font-weight:600;font-family:'Caveat',cursive}
+.cb-high{background:rgba(0,220,130,0.2);color:#00dd88;border:1px solid rgba(0,220,130,0.4)}
+.cb-med{background:rgba(255,200,0,0.15);color:#ffcc00;border:1px solid rgba(255,200,0,0.3)}
+.cb-skip{background:rgba(255,150,0,0.15);color:#ff9900;border:1px solid rgba(255,150,0,0.3)}
+.cb-wait{background:rgba(255,255,255,0.05);color:#556688;border:1px solid rgba(255,255,255,0.1)}
+.pred-main{text-align:center;padding:4px 0 8px}
+.pred-result{font-family:'Dancing Script',cursive;font-size:62px;font-weight:700;line-height:1;transition:color .3s}
+.pr-big{color:#00ff88}.pr-small{color:#ff5555}.pr-skip{color:#ff9900;font-size:40px}.pr-wait{color:#334466;font-size:32px}
+.pred-num-badge{background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.15);border-radius:12px;padding:4px 16px;font-size:20px;color:#aac0dd;font-family:'Caveat',cursive;display:inline-block;margin-top:6px}
+.pred-src{font-size:11px;color:#445566;margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,0.07);text-align:center}
+
+/* SKIP BOX */
+.skip-reason-box{display:none;margin-top:8px;padding:8px 11px;background:rgba(255,150,0,0.1);border:1px solid rgba(255,150,0,0.3);border-radius:10px}
+.skip-reason-title{font-size:11px;color:#ff9900;font-weight:600;margin-bottom:4px}
+.skip-reason-text{font-size:11px;color:#cc8800;line-height:1.5}
+.skip-conditions{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:6px}
+.skip-cond{font-size:10px;padding:3px 6px;border-radius:6px;text-align:center;font-family:monospace}
+.skip-cond.pass{background:rgba(0,220,130,0.15);color:#00dd88;border:1px solid rgba(0,220,130,0.25)}
+.skip-cond.fail{background:rgba(255,80,80,0.12);color:#ff6666;border:1px solid rgba(255,80,80,0.2)}
+
+/* SOURCE GRID — shows each engine's vote */
+.src-card{background:rgba(255,255,255,0.03);border:1px solid rgba(255,215,0,0.12);border-radius:16px;padding:11px 13px;margin-bottom:12px}
+.src-title{font-family:'Dancing Script',cursive;font-size:15px;color:#ffd700;margin-bottom:9px;display:flex;align-items:center;gap:6px}
+.src-title::after{content:'';flex:1;height:1px;background:rgba(255,215,0,0.12)}
+.src-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+.src-cell{background:rgba(0,0,0,0.25);border:1px solid rgba(255,255,255,0.06);border-radius:9px;padding:6px 5px;text-align:center;transition:border-color .2s}
+.src-cell.agree-B{border-color:rgba(0,220,130,0.5);background:rgba(0,220,130,0.07)}
+.src-cell.agree-S{border-color:rgba(255,80,80,0.5);background:rgba(255,80,80,0.07)}
+.src-cell label{display:block;font-size:8px;color:#334466;text-transform:uppercase;letter-spacing:.3px;margin-bottom:3px;font-family:'Caveat',cursive}
+.src-cell .sv{font-size:12px;font-weight:700;font-family:'Caveat',cursive;color:#334455}
+.src-cell.agree-B .sv{color:#00dd88}
+.src-cell.agree-S .sv{color:#ff5555}
+
+/* CONSENSUS BAR */
+.vote-card{background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:16px;padding:11px 14px;margin-bottom:12px}
+.vote-title{font-size:12px;color:#5577aa;margin-bottom:7px;display:flex;justify-content:space-between}
+.vote-bar-outer{display:flex;height:20px;border-radius:10px;overflow:hidden;margin-bottom:5px}
+.vb-big{background:linear-gradient(90deg,#00dd88,#00bb77);display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:#002211;transition:width .5s;min-width:0;font-family:'Caveat',cursive}
+.vb-small{background:linear-gradient(90deg,#ff5555,#dd3333);display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:#220000;transition:width .5s;min-width:0;font-family:'Caveat',cursive}
+.vote-sub{display:flex;justify-content:space-between;font-size:11px;color:#4466aa}
+
+/* STATS */
+.stats-row{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:12px}
+.stat-box{background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.07);border-radius:12px;padding:8px 6px;text-align:center}
+.stat-box label{display:block;font-size:9px;color:#445566;text-transform:uppercase;letter-spacing:.3px;margin-bottom:2px;font-family:'Caveat',cursive}
+.stat-box span{font-size:16px;font-weight:600;color:#e8f4ff;font-family:'Caveat',cursive}
+
+/* BEADS */
+.beads-section{background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08);border-radius:16px;padding:10px 12px;margin-bottom:12px}
+.beads-title{font-size:14px;color:#5577aa;margin-bottom:7px;font-family:'Dancing Script',cursive}
+.beads-row{display:flex;flex-wrap:wrap;gap:4px}
+.bead{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;flex-shrink:0;position:relative;font-family:'Caveat',cursive}
+.bead.B{background:linear-gradient(135deg,#00dd88,#00aa66);color:#001a0e}
+.bead.S{background:linear-gradient(135deg,#ff5555,#dd2222);color:#1a0000}
+.bead.nw{outline:2.5px solid #ffd700;outline-offset:1px}
+.bead .nn{position:absolute;bottom:-2px;right:-2px;background:#0a0f1e;border-radius:50%;width:12px;height:12px;font-size:7px;display:flex;align-items:center;justify-content:center;color:#8899bb;font-weight:500;font-family:monospace}
+
+/* AI BOX */
+.ai-section{background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08);border-radius:16px;padding:10px 12px;margin-bottom:12px}
+.ai-lbl{font-family:'Dancing Script',cursive;font-size:14px;color:#5577aa;margin-bottom:5px}
+.ai-text{font-size:12px;color:#8899cc;line-height:1.6;min-height:36px;font-family:'Caveat',cursive}
+.spin{display:inline-block;width:11px;height:11px;border:1.5px solid rgba(255,255,255,0.15);border-top-color:#ffd700;border-radius:50%;animation:sp .7s linear infinite;vertical-align:middle;margin-right:4px}
+@keyframes sp{to{transform:rotate(360deg)}}
+
+/* HISTORY */
+.hist-section{background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08);border-radius:16px;padding:10px 12px;margin-bottom:12px}
+.hist-title-row{font-family:'Dancing Script',cursive;font-size:16px;color:#ffd700;margin-bottom:8px;text-align:center}
+table{width:100%;border-collapse:collapse;font-size:12px;font-family:'Caveat',cursive}
+thead th{color:#ffd700;padding:5px 4px;border-bottom:1px solid rgba(255,215,0,0.2);font-size:11px;font-weight:600;text-align:center}
+tbody tr{border-bottom:1px solid rgba(255,255,255,0.05)}
+tbody tr:last-child{border-bottom:none}
+tbody td{padding:5px 4px;text-align:center;color:#6677aa}
+tbody tr.skip-row{opacity:.6}
+td.B{color:#00dd88;font-weight:600}td.S{color:#ff5555;font-weight:600}
+td.win-cell{color:#00ff88;font-weight:700}td.loss-cell{color:#ff4444;font-weight:700}
+td.skip-cell{color:#ff9900}td.pcc{font-family:monospace;font-size:10px;color:#334466}
+
+/* BOTTOM BAR */
+.bot-bar{display:flex;align-items:center;justify-content:space-between;padding:0 2px;margin-top:4px}
+.bot-info{font-size:11px;color:#334466;font-family:monospace}
+.btn-row{display:flex;gap:6px}
+.action-btn{padding:7px 14px;border-radius:10px;border:1px solid;background:transparent;font-family:'Caveat',cursive;font-size:13px;cursor:pointer;transition:background .15s}
+.btn-refresh{color:#5577aa;border-color:rgba(100,150,200,0.3)}.btn-refresh:hover{background:rgba(100,150,200,0.1)}
+.btn-download{color:#00dd88;border-color:rgba(0,220,130,0.4)}.btn-download:hover{background:rgba(0,220,130,0.1)}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <div class="app-header">
+    <div class="app-title">🐝 BUMBLE BEE AI <span>❤️</span></div>
+    <div class="live-row">
+      <div class="live-dot" id="ldot"></div>
+      <div class="live-txt" id="live-lbl">Connecting...</div>
+    </div>
+  </div>
+
+  <div class="banner" id="banner"></div>
+
+  <div class="pred-card state-wait" id="pred-card">
+    <div class="pred-top-row">
+      <span class="pred-period">Period: <span id="next-per">--</span></span>
+      <span class="conf-badge cb-wait" id="conf-badge">WAIT</span>
+    </div>
+    <div class="pred-main">
+      <div class="pred-result pr-wait" id="pred-res">Loading...</div>
+      <div class="pred-num-badge" id="pred-num">No. --</div>
+    </div>
+    <div class="pred-src" id="pred-src">Connecting to API...</div>
+    <div class="skip-reason-box" id="skip-box">
+      <div class="skip-reason-title">⏭ Skip Reason</div>
+      <div class="skip-reason-text" id="skip-reason-text"></div>
+      <div class="skip-conditions" id="skip-conditions"></div>
+    </div>
+  </div>
+
+  <div class="src-card">
+    <div class="src-title">🔬 All Engines Vote</div>
+    <div class="src-grid" id="src-grid"></div>
+  </div>
+
+  <div class="vote-card">
+    <div class="vote-title">
+      <span>Unified Consensus</span>
+      <span id="vote-sum" style="color:#ffd700"></span>
+    </div>
+    <div class="vote-bar-outer">
+      <div class="vb-big" id="vbig" style="width:50%"></div>
+      <div class="vb-small" id="vsml" style="width:50%"></div>
+    </div>
+    <div class="vote-sub">
+      <span>🟢 BIG <b id="bvt">0</b></span>
+      <span>🔴 SMALL <b id="svt">0</b></span>
+    </div>
+  </div>
+
+  <div class="stats-row">
+    <div class="stat-box"><label>Big %</label><span id="bpct">--</span></div>
+    <div class="stat-box"><label>Small %</label><span id="spct">--</span></div>
+    <div class="stat-box"><label>Accuracy</label><span id="acc">--</span></div>
+    <div class="stat-box"><label>Big Streak</label><span id="bstr">0</span></div>
+    <div class="stat-box"><label>Sml Streak</label><span id="sstr">0</span></div>
+    <div class="stat-box"><label>Engines</label><span id="eng-count">--</span></div>
+  </div>
+
+  <div class="beads-section">
+    <div class="beads-title">🔴 Live Results</div>
+    <div class="beads-row" id="bead-row"></div>
+  </div>
+
+  <div class="ai-section">
+    <div class="ai-lbl">AI Deep Analysis 🤖</div>
+    <div class="ai-text" id="ai-box"><span class="spin"></span>Waiting for data...</div>
+  </div>
+
+  <div class="hist-section">
+    <div class="hist-title-row">📋 Prediction History</div>
+    <table>
+      <thead><tr><th>Period</th><th>No.</th><th>Result</th><th>Predicted</th><th>Hit</th></tr></thead>
+      <tbody id="htb"></tbody>
+    </table>
+  </div>
+
+  <div class="bot-bar">
+    <span class="bot-info" id="fi">Auto-refresh 30s</span>
+    <div class="btn-row">
+      <button class="action-btn btn-refresh" onclick="fetchNow()">↻ Refresh</button>
+      <button class="action-btn btn-download" onclick="dlApp()">⬇ Download</button>
+    </div>
+  </div>
+</div>
+
+<script>
+var API="https://api.tkshostify.in/api/1m/latest?count=100";
+var hist=[],lastTopId=null;
+var predCorrect=0,predTotal=0,lastPred=null,curR=null;
+var predHistory=[],losses=0,aiT=null;
+
+/* ═══ ALL 39 CVF PATTERNS ═══ */
+var CVF_PATTERNS=[
+  {cat:"One-by-One",name:"1x1 T1",s:["B","S","B","S","B","B","S","B","S"]},
+  {cat:"One-by-One",name:"1x1 T2",s:["B","S","B","B","S","B","S","S"]},
+  {cat:"One-by-One",name:"1x1 T3",s:["B","S","B","S","B","S","B","B","S","B","B"]},
+  {cat:"One-by-One",name:"1x1 T4",s:["B","S","B","S","B","S","B","S","B","S","B","B","S","B","S","S"]},
+  {cat:"One-by-One",name:"1x1 T5",s:["B","S","B","S","B","S","B","S","B","S","B","S","B","B","S","S","S","B"]},
+  {cat:"Double",name:"Dbl T1",s:["B","B","S","S","B","B","B","S","B"]},
+  {cat:"Double",name:"Dbl T2",s:["B","B","S","S","S","B","S","B","B","B"]},
+  {cat:"Double",name:"Dbl T3",s:["B","B","S","S","B","B","S","S","S","B","S","B","B"]},
+  {cat:"Double",name:"Dbl T4",s:["B","B","S","S","B","B","S","S","B","B","B","S","B","S","S","S"]},
+  {cat:"Double",name:"Dbl T5",s:["B","B","S","S","B","B","S","S","B","B","S","S","B","B","B","S","B","S","S","S","B"]},
+  {cat:"Triple",name:"Tri T1",s:["B","B","B","S","S","S","S","B","S","B","B","B"]},
+  {cat:"Triple",name:"Tri T2",s:["B","B","B","S","S","S","B","B","B","B","S","S","B","S"]},
+  {cat:"Triple",name:"Tri T3",s:["B","B","B","S","S","S","B","B","B","S","S","S","S","B","S","B","B"]},
+  {cat:"Triple",name:"Tri T4",s:["B","B","B","S","S","S","B","B","B","S","S","S","B","B","B","B","S","B","B","S","S","S"]},
+  {cat:"Triple",name:"Tri T5",s:["B","B","B","S","S","S","B","B","B","S","S","S","B","B","B","S","S","S","B","B","B","B","S","B","B","S","S","S"]},
+  {cat:"Dragon",name:"Drag T1",s:["B","B","B","B","S","S","B","B","B","S","B","S","S"]},
+  {cat:"Dragon",name:"Drag T2",s:["B","B","B","B","B","S","B","B","S","S","S","B","S"]},
+  {cat:"Dragon",name:"Drag T3",s:["B","B","B","B","B","S","B","B","B","S","B","S","S"]},
+  {cat:"Dragon",name:"Drag T4",s:["B","B","B","B","S","B","S","S","S","B","S"]},
+  {cat:"Dragon",name:"Drag T5",s:["B","B","B","B","B","B","S","B","S","S","B","S","S","B"]},
+  {cat:"Long",name:"Long T1",s:["B","B","B","B","B","B","S","S","B","S","B","B","B","S"]},
+  {cat:"Long",name:"Long T2",s:["B","B","B","B","B","B","B","S","B","S","S","B","B","B","S"]},
+  {cat:"Long",name:"Long T3",s:["B","B","B","B","B","B","B","B","S","B","S","S","B","S","S","B"]},
+  {cat:"Long",name:"Long T4",s:["B","B","B","B","B","B","B","B","B","S","B","S","S","B","S"]},
+  {cat:"Long",name:"Long T5",s:["B","B","B","B","B","B","B","B","B","B","S","B","S","S","B","S","B","B","S"]},
+  {cat:"Long",name:"Long T6",s:["B","B","B","B","B","B","B","B","B","B","B","B","S","B","S","S","B","S","B"]},
+  {cat:"Long",name:"Long T7",s:["B","B","B","B","B","B","B","B","B","B","B","B","B","B","S","S","B","S","S","S","B","S"]},
+  {cat:"Angle",name:"Ang T1",s:["B","S","S","S","B","S","S","S","S","B","S"]},
+  {cat:"Angle",name:"Ang T2",s:["B","S","S","S","B","S","S","S","B","S","S","S","S","B","B","S","B"]},
+  {cat:"Angle",name:"Ang T3",s:["B","S","S","B","S","S","S","B","S","S","B","B","B"]},
+  {cat:"Angle",name:"Ang T4",s:["B","S","S","B","S","S","B","S","S","S","B","S","B","B"]},
+  {cat:"Angle",name:"Ang T5",s:["B","S","S","B","S","S","B","S","S","B","S","S","B","S","S","S","B","B","S","B"]},
+  {cat:"Mixed",name:"Mix T1",s:["B","B","S","B","S","S","S","B","S","S","B","S"]},
+  {cat:"Mixed",name:"Mix T2",s:["B","S","S","S","B","S","B","B","S","S","S","B"]},
+  {cat:"Mixed",name:"Mix T3",s:["B","S","B","B","B","S","S","B","S","S","B","S","B","S"]},
+  {cat:"Mixed",name:"Mix T4",s:["B","S","S","S","B","S","S","S","S","B","S","B","B","S","S","S"]},
+  {cat:"Mixed",name:"Mix T5",s:["B","B","S","B","S","S","S","S","S","B","B","B","B","S","B"]},
+  {cat:"Mixed",name:"Mix T6",s:["B","B","B","B","B","S","S","S","S","S","S","B","B","S","B"]},
+  {cat:"Mixed",name:"Mix T7",s:["B","B","B","B","S","S","S","S","S","B","S","S","B","B","B","S","B"]}
+];
+
+/* ── CVF SCORER ── */
+function scoreCVF(seq){
+  return CVF_PATTERNS.map(function(pat){
+    var m=0,t=Math.min(seq.length,pat.s.length);
+    for(var i=0;i<t;i++) if(seq[i]===pat.s[i%pat.s.length]) m++;
+    return {pat:pat,sc:t>0?m/t:0};
+  }).sort(function(a,b){return b.sc-a.sc;});
+}
+
+/* ── 14 ENGINES ── */
+function E1(){
+  if(hist.length<4) return {p:null,c:0,n:"CVF Pattern"};
+  var seq=hist.slice(0,18).map(function(x){return x.v;});
+  var sc=scoreCVF(seq);var best=sc[0];
+  if(!best||best.sc<0.52) return {p:null,c:0,n:"CVF Pattern"};
+  var bestOff=0,bestM=0;
+  for(var off=0;off<best.pat.s.length;off++){
+    var m=0;
+    for(var j=0;j<Math.min(seq.length,best.pat.s.length);j++) if(seq[j]===best.pat.s[(off+j)%best.pat.s.length]) m++;
+    if(m>bestM){bestM=m;bestOff=off;}
+  }
+  return {p:best.pat.s[(bestOff+1)%best.pat.s.length],c:Math.round(best.sc*100),n:best.pat.name};
+}
+function E2(){
+  if(hist.length<2) return {p:null,c:0,n:"BumbleBee"};
+  var a=hist[0].n,b=hist[1].n,c=Number(String(hist[0].issue).slice(-1));
+  var d=((a+b-c)%10+10)%10;
+  return {p:d>=5?"B":"S",c:68,n:"BumbleBee"};
+}
+function E3(){
+  if(hist.length<3) return {p:null,c:0,n:"StreakBreak"};
+  var bs=0,ss=0;
+  for(var i=0;i<hist.length;i++){if(hist[i].v==="B"&&i===bs)bs++;else break;}
+  for(var i=0;i<hist.length;i++){if(hist[i].v==="S"&&i===ss)ss++;else break;}
+  if(bs>=3) return {p:"S",c:Math.min(70+bs*4,92),n:"StreakBreak"};
+  if(ss>=3) return {p:"B",c:Math.min(70+ss*4,92),n:"StreakBreak"};
+  return {p:null,c:0,n:"StreakBreak"};
+}
+function E4(){
+  if(hist.length<10) return {p:null,c:0,n:"Distribution"};
+  var sl=hist.slice(0,20),bp=sl.filter(function(x){return x.v==="B";}).length/sl.length;
+  if(bp>=0.65) return {p:"S",c:Math.round(bp*85),n:"Distribution"};
+  if(bp<=0.35) return {p:"B",c:Math.round((1-bp)*85),n:"Distribution"};
+  return {p:null,c:0,n:"Distribution"};
+}
+function E5(){
+  if(hist.length<3) return {p:null,c:0,n:"SumDigit"};
+  var s=(hist[0].n+hist[1].n+hist[2].n)%10;
+  return {p:s>=5?"B":"S",c:60,n:"SumDigit"};
+}
+function E6(){
+  if(hist.length<3) return {p:null,c:0,n:"FibDiff"};
+  var d=Math.abs(hist[0].n-hist[2].n)%10;
+  return {p:d>=5?"S":"B",c:57,n:"FibDiff"};
+}
+function E7(){
+  if(hist.length<5) return {p:null,c:0,n:"Majority5"};
+  var b=hist.slice(0,5).filter(function(x){return x.v==="B";}).length;
+  if(b===2||b===3) return {p:null,c:0,n:"Majority5"};
+  return {p:b>3?"B":"S",c:50+Math.abs(b-2.5)*10,n:"Majority5"};
+}
+function E8(){
+  if(!hist.length) return {p:null,c:0,n:"PeriodParity"};
+  var nxt=String(BigInt(hist[0].issue)+1n);
+  return {p:Number(nxt.slice(-2))%2===1?"B":"S",c:54,n:"PeriodParity"};
+}
+function E9(){
+  if(hist.length<5) return {p:null,c:0,n:"Zigzag"};
+  var r=hist.slice(0,5).map(function(x){return x.v;});
+  if(r[0]!==r[1]&&r[1]!==r[2]&&r[2]!==r[3]&&r[3]!==r[4]) return {p:r[0]==="B"?"S":"B",c:82,n:"Zigzag"};
+  return {p:null,c:0,n:"Zigzag"};
+}
+function E10(){
+  if(hist.length<6) return {p:null,c:0,n:"DoublePair"};
+  var r=hist.slice(0,6).map(function(x){return x.v;});
+  if(r[0]===r[1]&&r[2]===r[3]&&r[4]===r[5]&&r[0]!==r[2]&&r[2]!==r[4]) return {p:r[0]==="B"?"S":"B",c:80,n:"DoublePair"};
+  return {p:null,c:0,n:"DoublePair"};
+}
+function E11(){
+  if(hist.length<5) return {p:null,c:0,n:"WMA"};
+  var bW=0,sW=0;
+  for(var i=0;i<Math.min(10,hist.length);i++){var w=10-i;hist[i].v==="B"?bW+=w:sW+=w;}
+  var tot=bW+sW;
+  if(Math.abs(bW-sW)<8) return {p:null,c:0,n:"WMA"};
+  return {p:bW>sW?"S":"B",c:Math.round(Math.max(bW,sW)/tot*78),n:"WMA"};
+}
+function E12(){
+  if(hist.length<3) return {p:null,c:0,n:"TripleBreak"};
+  var r=hist.slice(0,3).map(function(x){return x.v;});
+  if(r[0]===r[1]&&r[1]===r[2]) return {p:r[0]==="B"?"S":"B",c:74,n:"TripleBreak"};
+  return {p:null,c:0,n:"TripleBreak"};
+}
+function E13(){
+  if(hist.length<3) return {p:null,c:0,n:"NumRange"};
+  var ns=hist.slice(0,3).map(function(x){return x.n;});
+  var aL=true,aH=true;
+  for(var i=0;i<ns.length;i++){if(ns[i]>=5)aL=false;if(ns[i]<5)aH=false;}
+  if(aL) return {p:"B",c:70,n:"NumRange"};
+  if(aH) return {p:"S",c:70,n:"NumRange"};
+  return {p:null,c:0,n:"NumRange"};
+}
+function E14(){
+  if(hist.length<4) return {p:null,c:0,n:"Mirror"};
+  var r=hist.slice(0,4).map(function(x){return x.v;});
+  if(r[0]===r[3]&&r[1]===r[2]&&r[0]!==r[1]) return {p:r[0],c:72,n:"Mirror"};
+  return {p:null,c:0,n:"Mirror"};
+}
+
+/* ── NUMBER PREDICTION ── */
+function predictNumber(pred){
+  if(hist.length<3) return null;
+  var a=hist[0].n,b=hist[1].n,c=Number(String(hist[0].issue).slice(-1));
+  function adj(n){if(pred==="B"&&n<5)return(n+5)%10;if(pred==="S"&&n>=5)return(n+5)%10;return n;}
+  var f1=adj(((a+b-c)%10+10)%10),f2=adj((a+b+hist[2].n)%10),f3=adj(Math.abs(a-hist[2].n)%10),f4=adj((a+1)%10);
+  var counts={};[f1,f2,f3,f4].forEach(function(n){counts[n]=(counts[n]||0)+1;});
+  var best=f1,bestC=0;
+  for(var k in counts){if(counts[k]>bestC){bestC=counts[k];best=Number(k);}}
+  return best;
+}
+
+/* ── STRANGER THINGS ENGINE ── */
+var ST_COLOR_MAP={
+  0:{color:"red+violet",size:"S",baseColor:"red"},1:{color:"green",size:"S",baseColor:"green"},
+  2:{color:"red",size:"S",baseColor:"red"},3:{color:"green",size:"S",baseColor:"green"},
+  4:{color:"red",size:"S",baseColor:"red"},5:{color:"green+violet",size:"B",baseColor:"green"},
+  6:{color:"red",size:"B",baseColor:"red"},7:{color:"green",size:"B",baseColor:"green"},
+  8:{color:"red",size:"B",baseColor:"red"},9:{color:"green",size:"B",baseColor:"green"}
+};
+function stBC(n){return ST_COLOR_MAP[n].baseColor;}
+function stHV(n){return ST_COLOR_MAP[n].color.indexOf("violet")>=0;}
+function stOp(s){return s==="B"?"S":"B";}
+function stTrend(){
+  if(hist.length<4) return "B";
+  var ff=hist.slice(0,4).map(function(x){return x.v;});
+  if(ff.every(function(s){return s==="B";})) return "B";
+  if(ff.every(function(s){return s==="S";})) return "S";
+  if(ff[0]!==ff[1]&&ff[1]!==ff[2]&&ff[2]!==ff[3]) return ff[0];
+  return ff[3];
+}
+function runSTEngine(){
+  if(hist.length<6) return {p:null,n:"ST Engine"};
+  var A=hist[0],B=hist[1],third=hist[2],fourth=hist[3];
+  /* find pair match */
+  var mp=null;
+  for(var i=2;i<hist.length-3;i++){
+    if(hist[i].n===A.n&&hist[i+1].n===B.n){
+      mp={pairAbove:hist[i-1]||hist[i],pairBelow1:hist[i+2],pairBelow2:hist[i+3]};break;
+    }
+  }
+  if(!mp) return stSimple();
+  /* violet skip */
+  if((third.n===0||third.n===5)&&(fourth.n===0||fourth.n===5)) return {p:null,n:"ST Engine(skip:violet)"};
+  var b1=mp.pairBelow1,b2=mp.pairBelow2;
+  var cm=(stBC(third.n)===stBC(b1.n)&&stBC(fourth.n)===stBC(b2.n));
+  var sm=(third.v===b1.v&&fourth.v===b2.v);
+  var ocm=(stBC(third.n)!==stBC(b1.n)&&stBC(fourth.n)!==stBC(b2.n));
+  var osm=(third.v!==b1.v&&fourth.v!==b2.v);
+  var vc=[b1.n,b2.n].filter(function(x){return stHV(x);}).length;
+  var h2v=vc===2,h1v=vc===1;
+  var abv=mp.pairAbove.v,tr=stTrend();
+  var pred;
+  if(cm&&!sm) pred=tr;
+  else if(!cm&&sm){pred=stOp(tr);if(h1v)pred=stOp(pred);}
+  else if(cm&&sm) pred=stOp(tr);
+  else if(!cm&&!sm&&!ocm&&!osm) pred=stOp(abv);
+  else if(osm&&!h1v&&!h2v) pred=stOp(abv);
+  else if(ocm&&!h1v&&!h2v) pred=stOp(abv);
+  else if(!cm&&!sm&&h1v) pred=abv;
+  else if(osm&&h1v) pred=abv;
+  else if(ocm&&h1v) pred=stOp(abv);
+  else if(h2v) pred=abv;
+  else pred=stOp(abv);
+  return {p:pred,c:72,n:"ST Engine"};
+}
+function stSimple(){
+  if(hist.length<2) return {p:null,n:"ST Engine"};
+  var cur=hist[0],prev=hist[1];
+  var ch=stHV(cur.n),ph=stHV(prev.n);
+  var above=prev.v,b5=0;
+  for(var i=0;i<Math.min(5,hist.length);i++) if(hist[i].v==="B") b5++;
+  var tr=b5>Math.min(5,hist.length)/2?"B":"S";
+  var cm=(!ch&&!ph&&stBC(cur.n)===stBC(prev.n));
+  var sm=(cur.v===prev.v);
+  var pred;
+  if(cm&&!sm) pred=tr;
+  else if(!cm&&sm) pred=stOp(tr);
+  else if(cm&&sm) pred=stOp(tr);
+  else pred=stOp(above);
+  return {p:pred,c:65,n:"ST Engine"};
+}
+
+/* ── CVF PATTERN BOARD ENGINE ── */
+function runCVFBoard(){
+  if(hist.length<4) return {p:null,n:"CVF Board"};
+  var seq=hist.slice(0,18).map(function(x){return x.v;});
+  var sc=scoreCVF(seq);
+  var best=sc[0];
+  if(!best||best.sc<0.52) return {p:null,c:0,n:"CVF Board"};
+  var bestOff=0,bestM=0;
+  for(var off=0;off<best.pat.s.length;off++){
+    var m=0;
+    for(var j=0;j<Math.min(seq.length,best.pat.s.length);j++) if(seq[j]===best.pat.s[(off+j)%best.pat.s.length]) m++;
+    if(m>bestM){bestM=m;bestOff=off;}
+  }
+  var nextPred=best.pat.s[(bestOff+1)%best.pat.s.length];
+  return {p:nextPred,c:Math.round(best.sc*100),n:"CVF Board"};
+}
+
+/* ── PATTERN DETECTOR ── */
+function runPatDetect(){
+  if(hist.length<4) return {p:null,n:"Pat Detect"};
+  var seq=hist.slice(0,18).map(function(x){return x.v;});
+  var sc=scoreCVF(seq);var best=sc[0];
+  if(!best||best.sc<0.52) return {p:null,c:0,n:"Pat Detect"};
+  var bestOff=0,bestM=0;
+  for(var off=0;off<best.pat.s.length;off++){
+    var m=0;
+    for(var j=0;j<Math.min(seq.length,best.pat.s.length);j++) if(seq[j]===best.pat.s[(off+j)%best.pat.s.length]) m++;
+    if(m>bestM){bestM=m;bestOff=off;}
+  }
+  return {p:best.pat.s[(bestOff+1)%best.pat.s.length],c:Math.round(best.sc*100),n:"Pat Detect"};
+}
+
+/* ── PATTERN TRACKER ── */
+function runPatTrack(){
+  if(hist.length<4) return {p:null,n:"Pat Track"};
+  var streak=1,sType=hist[0].v;
+  for(var i=1;i<hist.length;i++){if(hist[i].v===sType)streak++;else break;}
+  var alt5=hist.length>=5&&hist[0].v!==hist[1].v&&hist[1].v!==hist[2].v&&hist[2].v!==hist[3].v&&hist[3].v!==hist[4].v;
+  var pred;
+  if(streak>=3) pred=sType==="B"?"S":"B";
+  else if(alt5) pred=hist[0].v==="B"?"S":"B";
+  else{var b5=0;for(var i=0;i<Math.min(5,hist.length);i++)if(hist[i].v==="B")b5++;pred=b5>2?"S":"B";}
+  return {p:pred,c:streak>=3?70:60,n:"Pat Track"};
+}
+
+/* ── PATTERN ANALYSER ── */
+function runPatAnal(){
+  if(hist.length<5) return {p:null,n:"Pat Anal"};
+  var seq=hist.slice(0,18).map(function(x){return x.v;});
+  var sc=scoreCVF(seq);var best=sc[0];
+  var zz=hist[0].v!==hist[1].v&&hist[1].v!==hist[2].v&&hist[2].v!==hist[3].v&&hist[3].v!==hist[4].v;
+  var dp=hist.length>=6&&hist[0].v===hist[1].v&&hist[2].v===hist[3].v&&hist[4].v===hist[5].v&&hist[0].v!==hist[2].v;
+  var tri=hist.length>=3&&hist[0].v===hist[1].v&&hist[1].v===hist[2].v;
+  var pred=null;
+  if(best&&best.sc>=0.52){
+    var bestOff=0,bestM=0;
+    for(var off=0;off<best.pat.s.length;off++){
+      var m=0;
+      for(var j=0;j<Math.min(seq.length,best.pat.s.length);j++) if(seq[j]===best.pat.s[(off+j)%best.pat.s.length]) m++;
+      if(m>bestM){bestM=m;bestOff=off;}
+    }
+    pred=best.pat.s[(bestOff+1)%best.pat.s.length];
+  } else if(zz) pred=hist[0].v==="B"?"S":"B";
+  else if(dp) pred=hist[0].v==="B"?"S":"B";
+  else if(tri) pred=hist[0].v==="B"?"S":"B";
+  return {p:pred,c:pred?68:0,n:"Pat Anal"};
+}
+
+/* ── COLOUR DETECTOR ── */
+function runClrDetect(){
+  if(hist.length<2) return {p:null,n:"Clr Detect"};
+  var cur=hist[0],prev=hist[1];
+  var ch=stHV(cur.n),ph=stHV(prev.n);
+  var cm=(!ch&&!ph&&stBC(cur.n)===stBC(prev.n));
+  var pred;
+  if(ch&&ph) pred=cur.v;
+  else if(cm&&cur.v===prev.v) pred=cur.v==="B"?"S":"B";
+  else if(cm&&cur.v!==prev.v) pred=cur.v;
+  else pred=cur.v==="B"?"S":"B";
+  return {p:pred,c:63,n:"Clr Detect"};
+}
+
+/* ── COLOUR TRACKER ── */
+function runClrTrack(){
+  if(hist.length<5) return {p:null,n:"Clr Track"};
+  var h=hist.slice(0,20);
+  var rCnt=0,gCnt=0;
+  h.forEach(function(x){if(!stHV(x.n)){if(stBC(x.n)==="red")rCnt++;else gCnt++;}});
+  var rStr=0,gStr=0;
+  for(var i=0;i<h.length;i++){if(!stHV(h[i].n)&&stBC(h[i].n)==="red"&&i===rStr)rStr++;else break;}
+  for(var i=0;i<h.length;i++){if(!stHV(h[i].n)&&stBC(h[i].n)==="green"&&i===gStr)gStr++;else break;}
+  var pred;
+  if(rStr>=3) pred="B";
+  else if(gStr>=3) pred="S";
+  else pred=rCnt>gCnt?"S":"B";
+  return {p:pred,c:64,n:"Clr Track"};
+}
+
+/* ── COLOUR ANALYSER ── */
+function runClrAnal(){
+  if(hist.length<3) return {p:null,n:"Clr Anal"};
+  var st=runSTEngine();
+  return {p:st.p,c:st.c||65,n:"Clr Anal"};
+}
+
+/* ── NUMBER DETECTOR ── */
+function runNumDetect(){
+  if(hist.length<3) return {p:null,n:"Num Detect"};
+  var a=hist[0].n,b=hist[1].n,c=Number(String(hist[0].issue).slice(-1));
+  var bbN=((a+b-c)%10+10)%10;
+  var sdN=(a+b+hist[2].n)%10;
+  var fdN=Math.abs(a-hist[2].n)%10;
+  var bV=(bbN>=5?1:0)+(sdN>=5?1:0)+(fdN<5?1:0);
+  return {p:bV>=2?"B":"S",c:62,n:"Num Detect"};
+}
+
+/* ══════════════════════════════════════════════════
+   MASTER ENGINE — C1-C6 conditions
+══════════════════════════════════════════════════ */
+function runAll(){
+  var E=[E1(),E2(),E3(),E4(),E5(),E6(),E7(),E8(),E9(),E10(),E11(),E12(),E13(),E14()];
+  var bS=0,sS=0,bV=0,sV=0;
+  for(var i=0;i<E.length;i++){var e=E[i];if(!e.p) continue;if(e.p==="B"){bS+=e.c;bV++;}else{sS+=e.c;sV++;}}
+  var tot=bS+sS;
+  var rawPred=tot===0?null:(bS>=sS?"B":"S");
+  var conf=tot>0?Math.round(Math.max(bS,sS)/tot*100):0;
+  var voters=bV+sV;
+  var scorePct=tot>0?Math.max(bS,sS)/tot:0;
+  var bestCVF=0,topCVFName="--";
+  if(hist.length>=4){
+    var cvfSc=scoreCVF(hist.slice(0,18).map(function(x){return x.v;}));
+    if(cvfSc.length>0){bestCVF=Math.round(cvfSc[0].sc*100);if(cvfSc[0].sc>=0.5)topCVFName=cvfSc[0].pat.name;}
+  }
+  var margin=Math.abs(bS-sS);
+  var e2ok=E[1].p&&E[1].p===rawPred,e3ok=E[2].p&&E[2].p===rawPred;
+  if(!e2ok&&!e3ok) conf=Math.max(conf-10,0);
+  if(E[8].p&&E[8].p!==rawPred&&E[8].c>=80) conf=Math.max(conf-12,0);
+  if(E[9].p&&E[9].p!==rawPred&&E[9].c>=75) conf=Math.max(conf-8,0);
+  if(E[13].p&&E[13].p!==rawPred&&E[13].c>=68) conf=Math.max(conf-6,0);
+  var c1=voters>=6,c2=scorePct>=0.60,c3=bestCVF>=60,c4=margin>25,c5=conf>=65,c6=e2ok||e3ok;
+  var allPass=c1&&c2&&c3&&c4&&c5&&c6;
+  var skipReason="";
+  if(!rawPred) skipReason="No engine signals fired";
+  else if(!c1) skipReason="Only "+voters+" engines voted (need 6+)";
+  else if(!c2) skipReason="Score dominance "+Math.round(scorePct*100)+"% (need 60%+)";
+  else if(!c3) skipReason="CVF pattern "+bestCVF+"% (need 60%+)";
+  else if(!c4) skipReason="Margin "+margin+"pts (need 25+)";
+  else if(!c5) skipReason="Conf "+conf+"% (need 65%+)";
+  else if(!c6) skipReason="BumbleBee & Streak disagree";
+  var pred=rawPred&&allPass?rawPred:null;
+  if(allPass&&conf<60){pred=null;skipReason="Post-penalty conf "+conf+"%";}
+  var num=pred?predictNumber(pred):null;
+  return {pred:pred,rawPred:rawPred,conf:conf,num:num,bS:bS,sS:sS,bV:bV,sV:sV,E:E,
+    shouldSkip:!pred,skipReason:skipReason,bestCVF:bestCVF,voters:voters,topCVFName:topCVFName,
+    c1:c1,c2:c2,c3:c3,c4:c4,c5:c5,c6:c6,margin:margin,scorePct:Math.round(scorePct*100),tier:conf>=78?"H":"M"};
+}
+
+/* ══════════════════════════════════════════════════
+   UNIFIED PREDICTOR — collects ALL sources and majority votes
+══════════════════════════════════════════════════ */
+function unifiedPredict(){
+  var R=runAll(); curR=R;
+
+  /* collect all source predictions */
+  var st=runSTEngine();
+  var cvfB=runCVFBoard();
+  var pd=runPatDetect();
+  var pt=runPatTrack();
+  var pa=runPatAnal();
+  var cd=runClrDetect();
+  var ct=runClrTrack();
+  var ca=runClrAnal();
+  var nd=runNumDetect();
+
+  var sources=[
+    {name:"14-Engine",p:R.pred,c:R.conf},
+    {name:"ST Engine",p:st.p,c:st.c||0},
+    {name:"CVF Board",p:cvfB.p,c:cvfB.c||0},
+    {name:"Pat Detect",p:pd.p,c:pd.c||0},
+    {name:"Pat Track",p:pt.p,c:pt.c||0},
+    {name:"Pat Anal",p:pa.p,c:pa.c||0},
+    {name:"Clr Detect",p:cd.p,c:cd.c||0},
+    {name:"Clr Track",p:ct.p,c:ct.c||0},
+    {name:"Clr Anal",p:ca.p,c:ca.c||0},
+    {name:"Num Detect",p:nd.p,c:nd.c||0}
+  ];
+
+  var bVotes=0,sVotes=0,bConf=0,sConf=0;
+  sources.forEach(function(s){
+    if(s.p==="B"){bVotes++;bConf+=s.c;}
+    else if(s.p==="S"){sVotes++;sConf+=s.c;}
+  });
+  var total=bVotes+sVotes;
+  var finalPred=total===0?null:bVotes>sVotes?"B":sVotes>bVotes?"S":null;
+  var confPct=total>0?Math.round(Math.max(bVotes,sVotes)/total*100):0;
+
+  return {
+    finalPred:finalPred,
+    confPct:confPct,
+    bVotes:bVotes,sVotes:sVotes,total:total,
+    sources:sources,
+    R:R
+  };
+}
+
+/* ── AI CALL ── */
+function callAI(prompt,maxT,cb){
+  fetch("https://api.anthropic.com/v1/messages",{
+    method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({model:"claude-sonnet-4-20250514",max_tokens:maxT,messages:[{role:"user",content:prompt}]})
+  }).then(function(r){return r.json();})
+  .then(function(d){cb(null,(d.content&&d.content[0]&&d.content[0].text)||"");})
+  .catch(function(e){cb(e,"");});
+}
+
+/* ── BANNER ── */
+function showBanner(cls,msg,dur){
+  var b=document.getElementById("banner");
+  b.className="banner "+cls;b.style.display="block";b.innerHTML=msg;
+  if(dur&&dur>0) setTimeout(function(){b.style.display="none";},dur);
+}
+
+/* ── FETCH ── */
+function fetchNow(){
+  document.getElementById("fi").textContent="Fetching...";
+  var snapPred=lastPred;
+  var snapSkip=(snapPred==="SKIP")||(curR&&curR.shouldSkip);
+
+  fetch(API).then(function(r){return r.json();})
+  .then(function(j){
+    if(!j.success||!j.data||!j.data.results) throw new Error("bad");
+    var results=j.data.results,newTopId=results[0].id;
+
+    if(lastTopId!==null&&newTopId!==lastTopId&&snapPred!==null){
+      var newOnes=results.filter(function(x){return x.id>lastTopId;});
+      if(newOnes.length>0){
+        var actual=newOnes[0].big_small==="BIG"?"B":"S";
+        if(!snapSkip){
+          predTotal++;
+          var hit=(snapPred===actual);
+          if(hit){predCorrect++;showBanner("bn-win","WIN 🌸 Correct: "+(actual==="B"?"BIG":"SMALL"),5000);}
+          else losses++;
+        }
+        predHistory.unshift({
+          period:newOnes[0].issue_number.slice(-6),
+          num:newOnes[0].result_number,
+          result:actual,
+          predicted:snapSkip?"SKIP":snapPred,
+          hit:snapSkip?null:hit,
+          wasSkip:snapSkip
+        });
+        if(predHistory.length>20) predHistory.pop();
+      }
+    }
+
+    lastTopId=newTopId;
+    hist=results.map(function(x){return{v:x.big_small==="BIG"?"B":"S",n:x.result_number,issue:x.issue_number,id:x.id};});
+    document.getElementById("ldot").classList.add("on");
+    document.getElementById("live-lbl").textContent="Live • "+new Date().toLocaleTimeString([],{hour:"2-digit",minute:"2-digit",second:"2-digit"});
+    document.getElementById("fi").textContent="Updated "+new Date().toLocaleTimeString([],{hour:"2-digit",minute:"2-digit",second:"2-digit"});
+    render();
+    schedAI();
+  }).catch(function(){
+    document.getElementById("ldot").classList.remove("on");
+    document.getElementById("live-lbl").textContent="Error - retrying";
+    document.getElementById("fi").textContent="Fetch failed, retrying in 30s";
+  });
+}
+
+/* ── RENDER ── */
+function render(){
+  if(!hist.length) return;
+  var U=unifiedPredict();
+  var R=U.R;
+  var finalPred=U.finalPred;
+  var nxt=String(BigInt(hist[0].issue)+1n);
+  lastPred=finalPred||"SKIP";
+
+  document.getElementById("next-per").textContent="..."+nxt.slice(-6);
+
+  /* ── PREDICTION CARD ── */
+  var pc=document.getElementById("pred-card");
+  var pr=document.getElementById("pred-res");
+  var cb=document.getElementById("conf-badge");
+  var pn=document.getElementById("pred-num");
+  var ps2=document.getElementById("pred-src");
+  var skipBox=document.getElementById("skip-box");
+
+  if(finalPred){
+    pr.textContent=finalPred==="B"?"BIG":"SMALL";
+    pr.className="pred-result "+(finalPred==="B"?"pr-big":"pr-small");
+    pc.className="pred-card "+(finalPred==="B"?"state-big":"state-small");
+    var cLabel=U.confPct>=80?"CONFIRMED ✨":U.confPct>=65?"HIGH CONF 🔥":"MED CONF ✨";
+    cb.textContent=cLabel;
+    cb.className="conf-badge "+(U.confPct>=65?"cb-high":"cb-med");
+    pn.textContent="No. "+(R.num!==null?R.num:"--");
+    ps2.textContent=U.bVotes+" BIG vs "+U.sVotes+" SMALL — "+U.confPct+"% agreement ("+U.total+" engines)";
+    skipBox.style.display="none";
+    if(U.confPct>=80) showBanner("bn-high","✅ CONFIRMED → "+(finalPred==="B"?"BIG":"SMALL")+" | "+U.confPct+"% ("+U.total+" engines agree)",5000);
+    else if(U.confPct>=65) showBanner("bn-high","✅ HIGH CONFIDENCE — PLAY "+(finalPred==="B"?"BIG":"SMALL")+" | "+U.confPct+"%",4000);
+  } else {
+    pr.textContent="SKIP";
+    pr.className="pred-result pr-skip";
+    pc.className="pred-card state-skip";
+    cb.textContent="SKIP ⏭";
+    cb.className="conf-badge cb-skip";
+    pn.textContent="No. --";
+    ps2.textContent="Split signal: "+U.bVotes+" BIG vs "+U.sVotes+" SMALL — no clear majority";
+    skipBox.style.display="block";
+    document.getElementById("skip-reason-text").textContent=R.skipReason||"No clear majority across engines";
+    var conds=[
+      {lbl:"C1: Voters "+R.voters+"/6",pass:R.c1},
+      {lbl:"C2: Dom "+R.scorePct+"%",pass:R.c2},
+      {lbl:"C3: CVF "+R.bestCVF+"%",pass:R.c3},
+      {lbl:"C4: Margin "+R.margin+"pts",pass:R.c4},
+      {lbl:"C5: Conf "+R.conf+"%",pass:R.c5},
+      {lbl:"C6: Key agree",pass:R.c6}
+    ];
+    var ch="";
+    for(var ci=0;ci<conds.length;ci++)
+      ch+='<span class="skip-cond '+(conds[ci].pass?"pass":"fail")+'">'+conds[ci].lbl+(conds[ci].pass?" ✓":" ✗")+'</span>';
+    document.getElementById("skip-conditions").innerHTML=ch;
+    showBanner("bn-skip","⏭ SKIP — "+U.bVotes+" BIG vs "+U.sVotes+" SMALL (no majority)");
+  }
+
+  /* ── SOURCE VOTES GRID ── */
+  var sgHtml="";
+  U.sources.forEach(function(s){
+    var cls=s.p?"agree-"+s.p:"";
+    sgHtml+='<div class="src-cell '+cls+'"><label>'+s.name+'</label><div class="sv">'+(s.p==="B"?"BIG":s.p==="S"?"SMALL":"--")+'</div></div>';
+  });
+  document.getElementById("src-grid").innerHTML=sgHtml;
+
+  /* ── VOTE BAR ── */
+  var tot2=U.bVotes+U.sVotes;
+  var bp=tot2>0?Math.round(U.bVotes/tot2*100):50,sp=100-bp;
+  var vb=document.getElementById("vbig"),vs2=document.getElementById("vsml");
+  vb.style.width=bp+"%";vb.textContent=bp>15?bp+"%":"";
+  vs2.style.width=sp+"%";vs2.textContent=sp>15?sp+"%":"";
+  document.getElementById("bvt").textContent=U.bVotes;
+  document.getElementById("svt").textContent=U.sVotes;
+  document.getElementById("vote-sum").textContent=U.confPct+"% agreement";
+
+  /* ── STATS ── */
+  var n=hist.length,bigs=hist.filter(function(x){return x.v==="B";}).length;
+  document.getElementById("bpct").textContent=n?Math.round(bigs/n*100)+"%":"--";
+  document.getElementById("spct").textContent=n?Math.round((n-bigs)/n*100)+"%":"--";
+  document.getElementById("acc").textContent=predTotal>0?Math.round(predCorrect/predTotal*100)+"%":"--";
+  var bs=0,ss=0;
+  for(var i=0;i<hist.length;i++){if(hist[i].v==="B"&&i===bs)bs++;else break;}
+  for(var i=0;i<hist.length;i++){if(hist[i].v==="S"&&i===ss)ss++;else break;}
+  document.getElementById("bstr").textContent=bs;
+  document.getElementById("sstr").textContent=ss;
+  document.getElementById("eng-count").textContent=U.total;
+
+  /* ── BEADS ── */
+  var bHtml="";
+  for(var i=0;i<Math.min(32,hist.length);i++){
+    var x=hist[i];
+    bHtml+='<div class="bead '+(x.v==="B"?"B":"S")+(i===0?" nw":"")+'" title="'+(x.v==="B"?"BIG":"SMALL")+" "+x.n+'">'+x.v+'<div class="nn">'+x.n+'</div></div>';
+  }
+  document.getElementById("bead-row").innerHTML=bHtml;
+
+  /* ── HISTORY ── */
+  var htHtml="";
+  for(var i=0;i<Math.min(20,hist.length);i++){
+    var x=hist[i],ph=predHistory[i];
+    var isSkip=ph&&(ph.wasSkip||ph.predicted==="SKIP");
+    var pv2=ph?(isSkip?"SKIP":ph.predicted==="B"?"BIG":"SMALL"):"--";
+    var pc2=isSkip?"skip-cell":(ph?(ph.predicted==="B"?"B":"S"):"");
+    var hiTxt="--",hiCls="";
+    if(ph&&!isSkip){hiTxt=ph.hit===true?"WIN 🌸":(ph.hit===false?"LOSS 😱":"--");hiCls=ph.hit===true?"win-cell":ph.hit===false?"loss-cell":"";}
+    else if(ph&&isSkip){hiTxt="⏭";hiCls="skip-cell";}
+    var rowClass=isSkip?" class=\"skip-row\"":"";
+    htHtml+='<tr'+rowClass+'>'+
+      '<td class="pcc">...'+String(x.issue).slice(-6)+'</td>'+
+      '<td>'+x.n+'</td>'+
+      '<td class="'+(x.v==="B"?"B":"S")+'">'+(x.v==="B"?"BIG":"SMALL")+'</td>'+
+      '<td class="'+pc2+'">'+pv2+'</td>'+
+      '<td class="'+hiCls+'">'+hiTxt+'</td></tr>';
+  }
+  document.getElementById("htb").innerHTML=htHtml;
+}
+
+/* ── AI BOX ── */
+function schedAI(){if(hist.length<4)return;clearTimeout(aiT);aiT=setTimeout(doAI,900);}
+function doAI(){
+  if(hist.length<4) return;
+  var el=document.getElementById("ai-box");
+  el.innerHTML='<span class="spin"></span>AI analyzing all engines...';
+  var recent=hist.slice(0,16).map(function(x){return x.n+"("+x.v+")";}).join(", ");
+  var bigs=hist.filter(function(x){return x.v==="B";}).length;
+  var bs=0,ss=0;
+  for(var i=0;i<hist.length;i++){if(hist[i].v==="B"&&i===bs)bs++;else break;}
+  for(var i=0;i<hist.length;i++){if(hist[i].v==="S"&&i===ss)ss++;else break;}
+  var R=curR||{conf:0,bestCVF:0,voters:0,topCVFName:"--",bV:0,bS:0,sV:0,sS:0};
+  var prompt="Wingo unified predictor. Last 16: "+recent+"\nBIG="+bigs+" SMALL="+(hist.length-bigs)+" BigStreak="+bs+" SmallStreak="+ss+"\n14-engine: BIG "+R.bV+"v("+R.bS+"pts) vs SMALL "+R.sV+"v("+R.sS+"pts) "+R.conf+"%\nIn 2 sentences: describe pattern and unified prediction.";
+  callAI(prompt,140,function(err,txt){el.textContent=txt||"AI offline.";});
+}
+
+/* ── TIMER ── */
+function tick(){
+  var now=new Date(),sec=now.getSeconds()+now.getMilliseconds()/1000,left=60-sec;
+  if(sec<1.5&&hist.length>0) fetchNow();
+}
+
+function dlApp(){
+  var html=document.documentElement.outerHTML;
+  var blob=new Blob([html],{type:"text/html"});
+  var url=URL.createObjectURL(blob);
+  var a=document.createElement("a");a.href=url;a.download="BumbleBeeAI.html";
+  document.body.appendChild(a);a.click();document.body.removeChild(a);URL.revokeObjectURL(url);
+}
+
+fetchNow();
+setInterval(fetchNow,30000);
+setInterval(tick,1000);
+</script>
+</body>
+</html>
